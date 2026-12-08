@@ -1,0 +1,81 @@
+[project]
+name = "rmow-cdc"
+version = "0.1.0"
+description = "Batch replication of SQL Server CDC changes into Snowflake, with an optional Dagster component."
+readme = "README.md"
+authors = [
+    { name = "Cody Scott", email = "13374836+cody-scott@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow",
+    "pyodbc",
+    "snowflake-connector-python",
+]
+
+[project.optional-dependencies]
+dagster = [
+    "dagster",
+    "dagster-snowflake",
+]
+
+[dependency-groups]
+# The dev group installs the dagster extra so mypy and the tests cover every module.
+dev = [
+    "rmow-cdc[dagster]",
+    "mypy",
+    "pytest",
+    "ruff",
+    "testcontainers[mssql]",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------- ruff
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N", "C90", "D", "TID"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# The core must not depend on Dagster. Dagster code lives only in src/rmow_cdc/dagster/.
+"dagster".msg = "Dagster is only allowed in src/rmow_cdc/dagster/; keep the core Dagster-free."
+"dagster_snowflake".msg = "dagster_snowflake is only allowed in src/rmow_cdc/dagster/; keep the core Dagster-free."
+
+[tool.ruff.lint.per-file-ignores]
+"src/rmow_cdc/dagster/**" = ["TID251"]
+# Tests and examples document themselves through their names; docstrings are optional there.
+"tests/**" = ["D"]
+"examples/**" = ["D"]
+
+# ---------------------------------------------------------------- mypy
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# These packages ship no type information.
+module = ["pyodbc.*", "testcontainers.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-m", "not integration", "--strict-markers"]
+markers = [
+    "integration: needs Docker (SQL Server container); run with `pytest -m integration`",
+]
