@@ -68,7 +68,7 @@ files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
 # These packages ship no type information.
-module = ["pyodbc.*", "testcontainers.*"]
+module = ["pyarrow.*", "pyodbc.*", "testcontainers.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest
